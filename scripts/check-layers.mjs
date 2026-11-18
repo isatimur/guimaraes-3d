@@ -240,15 +240,16 @@ await page.screenshot({ path: `${OUT}/panel-full-${W}x${H}.png` });
   const treesBack = () => until(() => (window.__braga.nature?.stream ?? 0) > 0);
   // the road cells are sorted in idle slots after ready (main.js): read them once done
   await until(() => window.__braga.timing?.roadCells != null);
-  // a view over the core's south edge, high enough that the ring is in reach
-  // on a phone too (the phone's start view is a close-up of the castle)
+  // a view from over the core's south edge onto the ring south of it, high
+  // enough that the ring is in reach on a phone too (the phone's start view
+  // is a close-up of the castle). North is -z.
   await page.evaluate(async () => {
     const P = window.__braga;
     const V = P.camera.position.constructor;
-    const q = P.project(41.408, -8.29);
+    const q = P.project(41.395, -8.29);
     const k = P.projection.metresPerUnit;
     const gy = P.heightAt(q.x, q.z);
-    P.rig.flyTo(new V(q.x, gy + 1500 / k, q.z + 1500 / k), new V(q.x, gy, q.z), 0.4);
+    P.rig.flyTo(new V(q.x, gy + 1300 / k, q.z - 1500 / k), new V(q.x, gy, q.z), 0.4);
     await new Promise((r) => setTimeout(r, 1000));
   });
   await linesShown();
