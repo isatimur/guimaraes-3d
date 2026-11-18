@@ -1,6 +1,6 @@
 {
   "project": "guimaraes-3d",
-  "last_updated": "2026-10-05",
+  "last_updated": "2026-11-18",
   "rules": {
     "single_active_feature": true,
     "passing_requires_evidence": true,
@@ -290,6 +290,26 @@
         "first load against main afb77fa (gzip): entry JS 391.68 -> 392.86 kB (+1.18), shared three.js chunk 80.87 -> 81.08 kB (+0.21), about +1.39 kB in all; CSS 13.09 and index.html 7.20 unchanged; lazy: quest JS 23.51 kB (9.35 gzip), quest CSS 11.00 kB (2.86 gzip), data/quest.json 53.8 kB (16.7 gzip)"
       ],
       "notes": "No early route card on a #quest deep link: Guimarães has no lazy mode loading, so the card opens once the city is built. The landmark name of muralha is wider than a phone screen, so its map label never shows on a phone (the label declutter hides clipped names; existing behaviour), and the phone view of the Alfândega tower stays small (view mk 0.6 barely changed it, likely the distance floor). São Tiago's «?» marker stands next to Oliveira's model (77 m); a click on Oliveira, not a candidate, does nothing. The ru texts of several cards were cut shorter in Session 002; quotes were chosen from sentences present in all three languages."
+    },
+    {
+      "id": "gui-017",
+      "priority": 17,
+      "area": "performance",
+      "title": "Draw only what is in view (road cells, honest bounds; ported from braga-3d)",
+      "user_visible_behavior": "The map looks the same, but each frame draws fewer triangles: the city-wide road meshes and lines draw only their grid cells in the view (and in the sun's shadow view, for casters), the near trees and the street furniture are culled by the bounds of their ring, and an empty tree species is no draw.",
+      "status": "passing",
+      "verification": [
+        "node --test scripts/*.test.mjs (cell-runs.test.mjs: every triangle and segment kept, nothing in the view or the shadow view dropped for random cameras, a NaN centre kept once, a swapped geometry draws whole)",
+        "npm run verify",
+        "Browser (headless Chromium, ANGLE Metal): /tmp/old-maps-perf/bench/run.mjs views --exact --shots and ready; /tmp/old-maps-perf/bench/quest.mjs"
+      ],
+      "evidence": [
+        "Same frame drawn culled and whole in one JS task, 3 draws each: 12 of 14 poses (7 views, desktop 1440x900 and phone 360x740) are identical on every pixel that is stable between draws of the same mode; the two ring views have 1 such pixel off by 1 of 255. Screenshot pairs differ no more than two culled shots of the same pose",
+        "Triangles per frame (all passes), whole -> culled: desktop close view 2.64 -> 2.26 M, overview 1.51 -> 1.30 M, horizon 2.29 -> 1.88 M, night 2.52 -> 2.14 M; phone (4x CPU) close view 1.40 -> 0.97 M, overview 1.24 -> 0.85 M",
+        "Time to ready, cold loads interleaved: desktop median 8.95 -> 8.97 s (n 3 each); phone (4x CPU) median 20.4 -> 21.2 s, ranges 16.9-22.3 and 19.6-22.4 (n 9 each); the roads step is the same, the sort runs after ready; the phone gap is within run-to-run spread but not proven to be zero",
+        "2026-11-18: npm test 45 pass, 1 skipped; npm run verify OK, 8 passed; #quest=from-the-castle-to-the-squares stop 1 opens, console clean"
+      ],
+      "notes": "Ported from braga-3d 21e7d36 and 6c50a52 (porto-3d perf round 3 with the NaN-centre fix). tiles.js is unchanged: here the ring's streets are lines of their own, so the core lines always cull by cell and the ring lines draw whole, as before. The early route card on a #quest link was not ported: Guimarães has no lazy mode loading."
     }
   ]
 }
