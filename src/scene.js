@@ -1346,5 +1346,9 @@ export function createGround(terrain) {
     uniforms.uLandRectW.value.set(rect.x0, rect.z0, 1 / rect.w, 1 / rect.d);
     uniforms.uHasLandW.value = 1;
   };
+  // the Layers panel: the ring's land cover goes with the ring (tiles.js)
+  mesh.userData.showLandcoverWide = (on) => {
+    uniforms.uHasLandW.value = on && uniforms.tLandW.value !== blank ? 1 : 0;
+  };
   return mesh;
 }
