@@ -179,3 +179,15 @@ updates it automatically.
 - Route mode: `#quest=from-the-castle-to-the-squares`, stop 1 (castelo, visual detail) opens and frames the castle. Console: 0 errors in every run (views, ready, route); the one warning is Playwright's own "Service Worker registration blocked".
 - Checks: `npm test` 45 pass, 1 skipped (was 37/1; +8 cell-runs tests); `npm run verify` OK, 8 passed (same as on main bdfcae0).
 - Known limits: the ring's own street lines still draw whole; the tree bounds rarely cull in the main view (the camera is inside the ball); the "close" views stop at the rig's minimum distance (scale bar 10 m), not at eye height. Not checked: physical phones, other GPUs, Safari, Firefox, the share postcard.
+
+### Session 011 — layers and loading status (feature gui-018), ported from braga-3d
+
+- Date: 2026-11-18 and 2026-11-19 (the first session was cut off by a usage limit; the second finished the checks).
+- Branch: `feat/layers-and-loading` from `main` 30014ff.
+- Done: `src/layer-defs.js`, `src/layers.js`, `src/layers-ui.js`, `src/load-status.js`, the strings, `scripts/layers-manifest.mjs`, `scripts/layers.test.mjs` and `scripts/check-layers.mjs` from braga-3d; engine hooks for the ring, the Microsoft buildings, street level and live aircraft; the panel and the status line wired into `main.js`, styled in Guimarães' greens.
+- Layers here: the town beyond the centre (up to 846 KB), extra buildings (up to 1.2 MB), street level (7 KB), live aircraft (12 KB plus live data). No photo textures, so the panel offers Light, Compact and Full.
+- Owner decision (2026-11-18): phones of class S and P start on Compact (extra buildings and street level; no ring, no live data), not on Light.
+- Step 2b of check-layers is rewritten for this engine: the ring's streets are lines of their own (`tiles-road-*`), so the core lines never change; ring off hides the ring's objects and stops its requests.
+- The status line is hidden and the panel stays shut during a history route, the story and cinema.
+- Checks (2026-11-19): `npm test` 72 pass, 1 skipped; `npm run verify` OK; check-layers five runs in a row at 1440x900 (48 of 48) and at 360x740 (51 of 51); a class S phone starts on Compact; both routes open stop 1 on that phone with no status line; console clean. Screenshots in `/tmp/guimaraes-layers/final-shots/`.
+- Not done: no load measurement on a throttled phone; no negative control for the ring-off step in this repo. Not checked: physical phones, Safari, Firefox.

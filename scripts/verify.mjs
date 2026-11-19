@@ -19,6 +19,8 @@ const has = (...parts) => existsSync(join(ROOT, ...parts));
 
 const checks = [
   { name: 'build', cmd: ['npm', 'run', 'build'], needs: [] },
+  // the Layers panel's sizes (data/layers.json) match the build just made
+  { name: 'layers manifest', cmd: ['node', 'scripts/layers-manifest.mjs', '--check', '--city', CITY], needs: ['data/layers.json'] },
   // the history routes' text pages (public/route/) and their sitemap entries match data/quest.json
   { name: 'route pages', cmd: ['node', 'scripts/route-pages.mjs', '--check'], needs: ['data/quest.json'] },
   {
