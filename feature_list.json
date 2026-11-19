@@ -310,6 +310,25 @@
         "2026-11-18: npm test 45 pass, 1 skipped; npm run verify OK, 8 passed; #quest=from-the-castle-to-the-squares stop 1 opens, console clean"
       ],
       "notes": "Ported from braga-3d 21e7d36 and 6c50a52 (porto-3d perf round 3 with the NaN-centre fix). tiles.js is unchanged: here the ring's streets are lines of their own, so the core lines always cull by cell and the ring lines draw whole, as before. The early route card on a #quest link was not ported: Guimarães has no lazy mode loading."
+    },
+    {
+      "id": "gui-018",
+      "priority": 18,
+      "area": "loading",
+      "title": "Layers panel and loading status (ported from braga-3d)",
+      "user_visible_behavior": "The visitor picks which optional layers to download (the town beyond the centre, extra buildings, street level, live aircraft); a layer that is off is never fetched. One status line says what is loading, counts the areas of a camera move, and offers Retry when tiles fail. Weak phones start on Compact (extra buildings and street level); desktops get every layer. The line is hidden and the panel stays shut during a history route, the story and cinema.",
+      "status": "passing",
+      "verification": [
+        "node --test scripts/*.test.mjs (layers.test.mjs)",
+        "npm run verify (includes the layers manifest check)",
+        "node scripts/check-layers.mjs --url <static server on dist/> --size 1440x900 and --size 360x740"
+      ],
+      "evidence": [
+        "2026-11-19: npm test 72 pass, 1 skipped; npm run verify OK",
+        "2026-11-19: check-layers five runs in a row at 1440x900 (48 of 48 each) and at 360x740 (51 of 51 each), build served with brotli from dist/",
+        "2026-11-19: a class S phone (?quality=s, 360x740) starts on Compact (ms and street on, ring and live off); both history routes open stop 1 on that phone with no status line and the panel refusing to open; console clean. Screenshots looked at: /tmp/guimaraes-layers/final-shots/"
+      ],
+      "notes": "Not measured: transfer and time to ready on a throttled phone for main, Compact, Light and Full. No negative control was run for the ring-off step here (it was run in braga-3d and barcelos-3d). Not checked on a physical phone, Safari or Firefox."
     }
   ]
 }
