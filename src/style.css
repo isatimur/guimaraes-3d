@@ -28,6 +28,18 @@
   --line-c: #dce5d8;
   --moss: #4f8a4c;
   --shadow-c: 0 6px 20px rgba(20, 34, 24, 0.28);
+  /* the HUD, game and phone files (hud.css, game.css, phone-v2.css) come from
+     braga-3d, which names its colours by brand: here they are the green of Penha */
+  --brand-primary: var(--cob);
+  --brand-primary-rgb: 47, 107, 70;
+  --brand-primary-press: var(--cob-d);
+  --brand-deep-rgb: 32, 56, 42;
+  --brand-on-primary: #ffffff;
+  --bordeaux: var(--cob-d);
+  --ink: var(--ink-c);
+  --paper: #ffffff;
+  --mist: var(--por);
+  --charcoal-glass: rgba(20, 34, 24, 0.78);
   /* the framed tile: dots and quarter-diamonds on granite-white */
   --azul:
     radial-gradient(circle at 50% 50%, var(--cob) 0 3px, transparent 3.5px),
