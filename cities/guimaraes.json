@@ -23,6 +23,8 @@
   "weather": { "lat": 41.4425, "lon": -8.2918 },
   "traffic": { "car_free": [[41.4425, -8.2918, 200]], "axes_base": [41.4, -8.4] },
   "nature": { "hills": [{ "lat": 41.4285, "lon": -8.2705, "r": 1500, "name": "Penha" }] },
+  "hud_default": true,
+  "phone_default": true,
   "start_view": { "landmark": "castelo", "narrow_landmark": "castelo" },
   "ms_centre": [41.4425, -8.2918],
   "data_dir": "data",

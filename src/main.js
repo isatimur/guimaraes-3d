@@ -124,6 +124,26 @@ async function start() {
   const loader = createLoader();
   loader.set(0.08, t('Загружаем данные'));
 
+  // The HUD (src/hud.js, from braga-3d): the game controls in one shell with
+  // seven slots, one sheet and one toast line. On by default
+  // (cities/guimaraes.json hud_default); ?hud=1 opts out, ?hud=2 forces it. If
+  // the chunk fails to load, the game falls back to its own controls.
+  const hudParam = new URLSearchParams(location.search).get('hud');
+  const HUD2 = hudParam === '2' || (CITY.hud_default === true && hudParam !== '1');
+  let hud = null;
+  if (HUD2) {
+    // the safe areas come alive on iOS
+    const meta = document.querySelector('meta[name=viewport]');
+    if (meta && !/viewport-fit/.test(meta.content)) meta.content += ', viewport-fit=cover';
+    try {
+      const { createHud } = await import('./hud.js');
+      hud = createHud({ reducedMotion });
+    } catch {
+      hud = null;
+    }
+  }
+  debug.hud = hud;
+
   mark('start');
   // The optional layers (layer-defs.js, from braga-3d and lisboa-3d):
   // ?layers= > the saved choice > the device class default. A layer that is
@@ -659,6 +679,8 @@ async function start() {
   let tour = null; // fly-along driver while it plays
   let cinema = null; // cinema and story modes, created further down
   let story = null;
+  let game = null; // the discovery game (game.js, a lazy chunk; from braga-3d)
+  let gameLoad = null;
 
   const rig = createCameraRig(camera, canvas, heightAt, {
     reducedMotion,
@@ -722,7 +744,7 @@ async function start() {
     },
     onRoute: (id) => openRoute(id),
     toast: (msg, ms) => ui.toast(msg, ms),
-    isBlocked: () => !!(cinema?.active || story?.active || intro?.active || quest?.active),
+    isBlocked: () => !!(cinema?.active || story?.active || intro?.active || game?.active || quest?.active),
   });
   debug.search = search;
 
@@ -744,7 +766,8 @@ async function start() {
   function currentHash() {
     const parts = [];
     // the history routes keep #quest=<id> (or #quest) while they run (a reload resumes)
-    if (quest?.active) parts.push(quest.hash);
+    if (game?.active) parts.push('game');
+    else if (quest?.active) parts.push(quest.hash);
     else if (route) parts.push(`route=${route.route.id}`);
     else if (active >= 0) parts.push(`place=${landmarks[active].id}`);
     // a history route shows daylight but the link keeps the visitor's own light
@@ -772,6 +795,8 @@ async function start() {
     // #cinema, #story and #quest open the guided modes
     if (q.has('cinema')) return void (cinema.active || startMode('cinema'));
     if (q.has('story') && story) return void (story.active || startMode('story'));
+    if (q.has('game')) return void (game?.active || startMode('game'));
+    game?.stop(); // the link no longer says #game (Back)
     if (q.has('quest') && hasQuest) return void (quest?.active ? quest.open(q.get('quest')) : startMode('quest', q.get('quest')));
     cancelQuestLoad();
     const r = q.get('route');
@@ -1131,6 +1156,63 @@ async function start() {
     document.getElementById('story-toggle')?.after(questBtn);
     questBtn.addEventListener('click', () => (quest?.active ? quest.stop() : startMode('quest')));
   }
+  // The discovery game (game.js, from braga-3d): a drone's-eye hunt for six
+  // shards, listed in data/game.json, in fog of war. A lazy chunk, made on the
+  // first click or #game.
+  async function ensureGame() {
+    if (game) return game;
+    if (!gameLoad) {
+      gameLoad = import('./game.js').then(({ createGame }) => {
+        game = createGame({
+          scene,
+          camera,
+          rig,
+          heightAt,
+          items: marks.items,
+          terrain,
+          sky,
+          project,
+          atmosphere,
+          ui,
+          home,
+          reducedMotion,
+          debug,
+          city: CITY.id || 'guimaraes',
+          onTouchFlight: (input) => flyKeys?.setPadInput(input),
+          setTime: (name) => modeTime(name),
+          // the game HUD mounts into the shell's slots
+          shell: hud,
+          onEnter: () => {
+            document.body.classList.add('is-game');
+            if (hud) ui.setToastSink((msg, o) => hud.say(msg, o));
+            // before the game HUD's show(), which sets the objective
+            hud?.setMode('game');
+          },
+          onExit: () => {
+            document.body.classList.remove('is-game');
+            if (hud) ui.setToastSink(null);
+            hud?.setMode('map');
+            modeCtx.onExit();
+          },
+        });
+        debug.game = game;
+        return game;
+      }).catch((error) => {
+        gameLoad = null;
+        throw error;
+      });
+    }
+    return gameLoad;
+  }
+  const gameBtn = document.createElement('button');
+  gameBtn.type = 'button';
+  gameBtn.className = 'tool mode-btn';
+  gameBtn.id = 'game-toggle';
+  gameBtn.setAttribute('aria-controls', 'game');
+  gameBtn.title = t('Азулежу: охота за осколками по городу');
+  gameBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v9h-11z" /><path d="M5.2 6.3h1.4M5.2 9.4h3.6M11.6 5.4v3.4" /></svg><span class="mode-label">${t('Игра')}</span>`;
+  mountTool(gameBtn, 'modes', { closes: true });
+  gameBtn.addEventListener('click', () => (game?.active ? game.stop() : startMode('game')));
   // arg: the history route's id (#quest=<id>)
   function startMode(name, arg) {
     const request = ++modeRequest;
@@ -1145,6 +1227,24 @@ async function start() {
     search.close();
     flyKeys.reset();
     if (name !== 'quest') quest?.stop();
+    if (name !== 'game') game?.stop();
+    if (name === 'game') {
+      cinema.stop();
+      story?.stop();
+      setHash(name);
+      ensureGame()
+        .then((instance) => {
+          if (request !== modeRequest) return;
+          instance.start();
+          setHash(currentHash()); // #game, and the time and weather the link carries
+        })
+        .catch(() => {
+          if (request !== modeRequest) return;
+          ui.toast(t('Не удалось загрузить игру'), 4000);
+          setHash(currentHash());
+        });
+      return;
+    }
     if (name === 'cinema') {
       story?.stop();
       cinema.start();
@@ -1203,6 +1303,7 @@ async function start() {
     // cinema and story own every key while they play
     if (cinema?.active) return void cinema.onKey(e);
     if (story?.active) return void story.onKey(e);
+    if (game?.active && game.onKey(e)) return; // the game takes its keys; the fly keys fall through
     // the history route: Esc leaves; Tab, Enter and Space stay with its buttons
     if (quest?.active) return void quest.onKey(e);
     if (e.key === 'Escape') {
@@ -1235,6 +1336,7 @@ async function start() {
   });
   canvas.addEventListener('pointerup', (e) => {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
+    if (game?.active) return; // the game owns the map: a drag looks around
     toNdc(e);
     raycaster.setFromCamera(ndc, camera);
     // the history route owns the map: only a find-on-map task's candidates pick
@@ -1245,7 +1347,7 @@ async function start() {
   let hoverQueued = false;
   canvas.addEventListener('pointermove', (e) => {
     if (quest?.active && !quest.pickable.size) return void setHover(-1);
-    if (hoverQueued || e.buttons) return;
+    if (hoverQueued || e.buttons || game?.active) return;
     hoverQueued = true;
     requestAnimationFrame(() => {
       hoverQueued = false;
@@ -1622,6 +1724,7 @@ async function start() {
     ms?.update(rawDt);
     life?.update(dt, camDist); // traffic, birds, funicular, fountains, weather (life.js)
     seasons?.update(rawDt); // season blend, leaves, snow, quality (seasons.js)
+    game?.update(dt); // fog reveal, beacons, scanning, combo (game.js)
     marks.updatePins(clock, !reducedMotion, camera.position);
     pulseHoverPin(rawDt);
     // light mode: the landmarks are the only shadow casters. Several modules
@@ -1920,6 +2023,16 @@ async function start() {
   });
   const layersUI = createLayersUI({ layers, stateOf, sources, retry: retryLayer, reducedMotion });
   debug.layersUI = layersUI;
+  // the phone map screen (<= 600 px, src/phone-v2.js, from braga-3d): one bottom
+  // sheet, a column of round buttons and a tab bar. On by default
+  // (cities/guimaraes.json phone_default); ?phone=1 keeps the earlier screen.
+  if (CITY.phone_default === true && new URLSearchParams(location.search).get('phone') !== '1') {
+    try {
+      debug.phone = (await import('./phone-v2.js')).installPhoneV2();
+    } catch (error) {
+      console.warn('[guimaraes] phone screen off', error);
+    }
+  }
 
   loader.set(0.95, t('Первый кадр'));
   await nextFrame();
